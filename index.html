@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ラーメン注文システム</title>
+  <style>
+    body {
+      background: #fff;
+      margin: 0;
+      font-family: sans-serif;
+    }
+    .center-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 40px;
+    }
+    .banner-img {
+      width: 320px;
+      display: block;
+      margin: 0 auto;
+    }
+    .play-btn-wrapper {
+      margin-top: 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .play-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f5e2cc;
+      border: none;
+      border-radius: 30px;
+      width: 200px;
+      height: 48px;
+      margin: 0 auto;
+      cursor: pointer;
+      box-shadow: 2px 2px 10px #eee;
+      transition: box-shadow 0.2s;
+    }
+    .play-btn span {
+      color: #222;
+      font-size: 1.6rem;
+      font-weight: bold;
+      letter-spacing: 6px;
+      background: none;
+    }
+    .play-btn:active {
+      box-shadow: 0 0 0 #fff;
+    }
+    .ticket-container {
+      display: flex;
+      flex-direction: row;
+      justify-content: flex-start;
+      align-items: flex-start;
+      margin-top: 50px;
+      margin-left: 10vw;
+    }
+    .ticket-list {
+      background: #fff;
+      border: 1.8px dashed #777;
+      border-radius: 18px;
+      width: 300px;
+      min-height: 400px;
+      padding: 26px 18px;
+      box-sizing: border-box;
+      margin-right: 60px;
+      margin-left: 0;
+      box-shadow: 2px 2px 12px #ccc;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .ticket-title {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 5px;
+      letter-spacing: 2px;
+      text-align: left;
+    }
+    .ingredient-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .ingredient-name {
+      font-size: 1.08rem;
+      color: #222;
+      flex: 1 0;
+      text-align: left;
+    }
+    .ingredient-plus {
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 1.5rem;
+      color: #888;
+      user-select: none;
+      margin-left: 8px;
+    }
+    .chosen-area {
+      position: absolute;
+      bottom: 30px; left: 12px; right: 12px;
+      background: none;
+      font-size: 0.95rem;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 7px;
+    }
+    .chosen-list {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: #222;
+    }
+    .remove-x {
+      font-weight: bold;
+      font-size: 1.18rem;
+      color: #d22;
+      margin-left: 12px;
+      cursor: pointer;
+    }
+    .total-price {
+      margin-top: 8px;
+      font-weight: bold;
+      color: #444;
+      text-align: right;
+    }
+    .order-btn-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-start;
+      margin-top: 60px;
+      margin-right: 20vw;
+    }
+    .order-btn {
+      background: #f5e2cc;
+      border: none;
+      border-radius: 30px;
+      width: 200px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .order-btn span {
+      color: #222;
+      font-size: 1.4rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+      background: none;
+    }
+    .ramen-result-container {
+      margin-top: 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    #ramen-img {
+      margin-bottom: 18px;
+    }
+    .calorie-value {
+      font-size: 1.15rem;
+      color: #444;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="center-container" id="main-section">
+    <img src="https://noomise.com/sozai/banner6/noren_dpurple.gif" alt="noren" class="banner-img">
+    <div class="play-btn-wrapper">
+      <button class="play-btn" id="play-btn"><span>play</span></button>
+    </div>
+  </div>
+  <div id="order-section" style="display:none;">
+    <div style="display: flex; flex-direction: row;">
+      <div class="ticket-container">
+        <div class="ticket-list" id="ticket">
+          <div class="ticket-title">ラーメン伝票</div>
+          <div id="ingredients"></div>
+          <div class="chosen-area" id="chosen-area"></div>
+        </div>
+      </div>
+      <div class="order-btn-wrapper">
+        <button class="order-btn" id="order-btn"><span>注文完了</span></button>
+      </div>
+    </div>
+  </div>
+  <div id="ramen-section" style="display:none;">
+    <div class="ramen-result-container">
+      <canvas id="ramen-img" width="300" height="240"></canvas>
+      <div class="calorie-value" id="calorie-value"></div>
+    </div>
+  </div>
+  <script>
+    // 具材データ例
+    const ingredients = [
+      // 汁の味
+      { type:'soup', name:'醤油', price:100, cal:40 },
+      { type:'soup', name:'味噌', price:110, cal:70 },
+      { type:'soup', name:'塩', price:100, cal:30 },
+      { type:'soup', name:'とんこつ', price:140, cal:85 },
+      // 麺の量
+      { type:'noodle', name:'並盛', price:120, cal:220 },
+      { type:'noodle', name:'大盛', price:180, cal:330 },
+      { type:'noodle', name:'ハーフ', price:70, cal:110 },
+      // 一般的な具材
+      { type:'base', name:'チャーシュー', price:200, cal:230 },
+      { type:'base', name:'ねぎ', price:50, cal:8 },
+      { type:'base', name:'のり', price:30, cal:5 },
+      { type:'base', name:'メンマ', price:60, cal:18 },
+      { type:'base', name:'味玉', price:120, cal:60 },
+      // ?のやつ（特殊具材）
+      { type:'special', name:'バター', price:80, cal:90 },
+      { type:'special', name:'コーン', price:60, cal:35 },
+      { type:'special', name:'辛味', price:40, cal:3 }
+    ];
+    // 選択中具材
+    let chosen = [];
+
+    // PLAYボタン→注文画面
+    document.getElementById("play-btn").onclick = function() {
+      document.getElementById("main-section").style.display = "none";
+      document.getElementById("order-section").style.display = "block";
+      renderIngredients();
+      renderChosen();
+    };
+
+    // 注文完了
+    document.getElementById("order-btn").onclick = function() {
+      document.getElementById("order-section").style.display = "none";
+      document.getElementById("ramen-section").style.display = "block";
+      drawRamen();
+      // カロリー表示
+      let totalCal = chosen.reduce((acc,v)=>acc+v.cal,0);
+      document.getElementById("calorie-value").textContent = "総カロリー: " + totalCal + " kcal";
+    };
+
+    // 具材リスト（＋ボタンで何度でも追加OK）
+    function renderIngredients() {
+      const ingWrap = document.getElementById("ingredients");
+      ingWrap.innerHTML = "";
+      let html = "";
+      for(let ing of ingredients){
+        html += `<div class="ingredient-row">
+          <span class="ingredient-name">${ing.name} <span style="font-size:0.85em;color:#888;">(${ing.price}円)</span></span>
+          <span class="ingredient-plus" data-name="${ing.name}">＋</span>
+        </div>`;
+      }
+      ingWrap.innerHTML = html;
+      // プラスボタン（同じ具材も何度でも追加）
+      [...document.querySelectorAll('.ingredient-plus')].forEach(btn=>{
+        btn.onclick = e=>{
+          let n = btn.getAttribute("data-name");
+          let idx = ingredients.findIndex(x=>x.name===n);
+          // 何度でも追加可能
+          chosen.push(ingredients[idx]);
+          renderChosen();
+        };
+      });
+    }
+    // 選択済み欄（同じ具材重複OK、削除は1個ずつ）
+    function renderChosen() {
+      let chA = document.getElementById("chosen-area");
+      if(!chosen.length){
+        chA.innerHTML = `<div style="color:#aaa;">選んだ具材がここに表示されます</div>`;
+        return;
+      }
+      let html = "";
+      chosen.forEach((item,i)=>{
+        html += `<div class="chosen-list">
+          <span>${item.name} <span style="font-size:0.85em;color:#888;">(${item.price}円)</span></span>
+          <span class="remove-x" data-idx="${i}">×</span>
+        </div>`;
+      });
+      // 総額
+      let total = chosen.reduce((acc,v)=>acc+v.price,0);
+      html += `<div class="total-price">合計金額: ${total} 円</div>`;
+      chA.innerHTML = html;
+      // ×ボタン、それぞれの個数ごとに消す
+      [...chA.querySelectorAll('.remove-x')].forEach(x=>{
+        x.onclick = e=>{
+          let idx = Number(x.getAttribute("data-idx"));
+          chosen.splice(idx,1); // そのインデックス分だけ削除
+          renderChosen();
+        }
+      });
+    }
+    // ラーメンキャンバス描画
+    function drawRamen(){
+      const cv = document.getElementById("ramen-img");
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0,0,cv.width,cv.height);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0,0,cv.width,cv.height);
+      // 丼
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(150,150,110,0,Math.PI*2);
+      ctx.closePath();
+      ctx.fillStyle="#eee";
+      ctx.fill();
+      ctx.restore();
+      // スープ色
+      let soup=chosen.find(x=>x.type==='soup');let soupCol="#ffd97c";
+      if(soup){
+        if(soup.name.match(/醤油/)) soupCol="#deb887";
+        else if(soup.name.match(/味噌/)) soupCol="#dec982";
+        else if(soup.name.match(/塩/)) soupCol="#f7f4e0";
+        else if(soup.name.match(/とんこつ/)) soupCol="#fffddd";
+      }
+      ctx.beginPath();
+      ctx.arc(150,150,80,0,Math.PI*2);
+      ctx.closePath();
+      ctx.fillStyle=soupCol;
+      ctx.fill();
+      // 麺色
+      ctx.beginPath();
+      ctx.arc(150,150,50,0,Math.PI*2);
+      ctx.closePath();
+      ctx.fillStyle="#ffe97f";
+      ctx.fill();
+      // 具材レンダリング（複数でもOK：位置ランダム）
+      let y=120, x=165;
+      chosen.forEach(c=>{
+        if(c.type==='base'||c.type==='special'){
+          ctx.save();
+          let rad = { "チャーシュー":[210,70,"#eaaa94"], "ねぎ":[110,28,"#93dd4d"], "のり":[150,20,"#223c29"], "メンマ":[100,11,"#c7aa69"], "味玉":[180,33,"#ffe4a2"], "バター":[110,14,"#fffadc"], "コーン":[98,7,"#ffd51b"], "辛味":[200,9,"#c84438"] };
+          let r = rad[c.name]||[130,30,"#888"];
+          ctx.beginPath();
+          ctx.arc(x, y, r[1], 0, Math.PI*2);
+          ctx.closePath();
+          ctx.fillStyle = r[2];
+          ctx.globalAlpha = 0.95;
+          ctx.fill();
+          ctx.globalAlpha = 1.0;
+          ctx.restore();
+          x += Math.random()*22-11;
+          y += 33;
+        }
+      });
+    }
+  </script>
+</body>
+</html>
